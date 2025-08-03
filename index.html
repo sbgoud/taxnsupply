@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taxation Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* Custom animation for fading in questions */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        /* Hide the default arrows on number input */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        
+        /* Styles for correct/incorrect answers */
+        .correct-answer {
+            background-color: #22c55e !important; /* Tailwind green-500 */
+            color: white !important;
+            border-color: #16a34a !important; /* Tailwind green-600 */
+        }
+
+        .incorrect-answer {
+            background-color: #ef4444 !important; /* Tailwind red-500 */
+            color: white !important;
+            border-color: #dc2626 !important; /* Tailwind red-600 */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex flex-col items-center justify-center min-h-screen p-4 sm:p-6 lg:p-8">
+
+    <!-- Global Headings -->
+    <div class="text-center mb-6">
+        <h1 class="text-3xl sm:text-4xl font-bold text-gray-800">Taxation Quiz</h1>
+        <h2 id="quiz-subtitle" class="text-md sm:text-lg text-gray-600 mt-2">Complete 238 Questions - Exam Preparation Tool</h2>
+    </div>
+
+    <!-- Main Quiz Container -->
+    <div id="quiz-container" class="bg-white w-full max-w-3xl rounded-2xl shadow-lg p-6 sm:p-8">
+        <!-- Quiz Header -->
+        <div id="quiz-header">
+            <div class="flex justify-between items-center mb-4">
+                <p class="text-lg font-semibold text-gray-700">Score: <span id="score" class="text-indigo-600">0</span></p>
+                <button id="reset-score-btn" class="px-3 py-1 text-sm font-medium text-indigo-600 bg-indigo-100 rounded-md hover:bg-indigo-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Reset Score</button>
+            </div>
+            <div class="flex flex-col sm:flex-row justify-between items-center mb-4 gap-4">
+                <p class="font-medium text-gray-700">Question <span id="question-number">1</span> of <span id="total-questions"></span></p>
+                <div class="flex items-center gap-2">
+                    <label for="jump-input" class="text-sm font-medium text-gray-600">Jump to:</label>
+                    <input type="number" id="jump-input" class="w-20 border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 text-center">
+                    <button id="jump-btn" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Go</button>
+                </div>
+            </div>
+            <!-- Progress Bar -->
+            <div class="w-full bg-gray-200 rounded-full h-2.5 mb-6">
+                <div id="progress-bar" class="bg-indigo-600 h-2.5 rounded-full" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Question Area -->
+        <div id="question-area">
+            <h2 id="question-text" class="text-xl font-semibold text-gray-800 mb-6 min-h-[6rem]"></h2>
+            <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Options will be dynamically inserted here -->
+            </div>
+            <p id="feedback-message" class="mt-4 text-center font-medium min-h-[1.5rem]"></p>
+            <div class="mt-6 flex justify-between items-center">
+                <button id="prev-btn" class="px-5 py-2.5 font-semibold text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed">← Previous</button>
+                <div id="next-btn-container" class="hidden">
+                    <button id="next-btn" class="px-5 py-2.5 font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">Next →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="hidden text-center py-10">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Quiz Completed!</h2>
+            <p id="final-score" class="text-3xl font-bold text-indigo-600 mb-8"></p>
+            <button id="restart-btn" class="w-full sm:w-auto px-8 py-3 text-lg font-semibold text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">Restart Quiz</button>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA STRUCTURE ---
+        // All questions extracted from the provided documents.
+        const quizData = [
+            // From D.Tax (AKD)-2 (1).pdf
+            { question: "IGST is payable when the supply is", options: ["Interstate", "Intra-UT", "Intra-state", "All of the above"], answer: "Interstate" },
+            { question: "Maximum rate of CGST prescribed by law for intrastate supply made is.......", options: ["18%", "40%", "20%", "28%+cess"], answer: "20%" },
+            { question: "Which of the following taxes have been subsumed in GST?", options: ["Central sales tax", "Central excise duty", "VAT", "All of the above"], answer: "All of the above" },
+            { question: "GST is levied on supply of all goods and service except.....", options: ["Alcoholic liquor for human consumption", "Tobacco", "Health care service", "All of the above"], answer: "Alcoholic liquor for human consumption" },
+            { question: "The functions of goods and services network (GSTN) include....", options: ["Facilitating registration", "Forwarding the return to central and state authorities", "Computation and settlement of GST", "All of the above"], answer: "All of the above" },
+            { question: "Aggregate turnover does not include-", options: ["Inward supplies on which tax is payable on reverse charge basis", "Exempt supplies", "Export of goods or services or both", "Inter-State supplies of persons having the same PAN number"], answer: "Inward supplies on which tax is payable on reverse charge basis" },
+            { question: "Which of the following are benefits of GST? 1) Creation of unified national market 2) Boost to 'Make in India' initiative 3) Reduction of compliance burden on taxpayers 4) Buoyancy to the Government Revenue 5) Elimination of multiple taxes and double taxation", options: ["1, 3, 4 & 5", "2, 3, 4 & 5", "1, 2, 4 and 5", "1, 2, 3, 4 and 5"], answer: "1, 2, 4 and 5" },
+            { question: "Which of the following is/are included in definition of 'Goods' as defined under section 2(52) of the CGST Act, 2017- I. Money II. Actionable claim III. Security IV. Growing crops", options: ["IV only", "II & III", "II & IV", "I & II"], answer: "II & IV" },
+            { question: "A supply comprising of two or more supplies shall be treated as the supply of that particular supply that attracts highest rate of tax.", options: ["Composite", "Mixed", "Both (a) and (b)", "None of the above"], answer: "Mixed" },
+            { question: "GST is a comprehensive tax regime covering", options: ["Goods", "Services", "Both goods and services", "Goods, services and imports"], answer: "Both goods and services" },
+            { question: "What are the taxes levied on an intra-State supply?", options: ["CGST", "SGST", "CGST and SGST", "IGST"], answer: "CGST and SGST" },
+            { question: "Who will notify the rate of tax to be levied under CGST Act?", options: ["Central Government", "State Government", "GST Council", "Central Government as per the recommendations of the GST Council"], answer: "Central Government as per the recommendations of the GST Council" },
+            { question: "Which of the following taxes will be levied on imports?", options: ["CGST", "SGST", "IGST", "CGST and SGST"], answer: "IGST" },
+            { question: "Which of the following is not included in aggregate turnover?", options: ["Exempt supplies of goods or services or both", "Export of goods or services or both", "Inter-State supply of goods or services or both", "Value of inward supplies on which tax is paid under reverse charge"], answer: "Value of inward supplies on which tax is paid under reverse charge" },
+            { question: "The IGST Act, 2017 extends to the", options: ["Whole of India except the state of Jammu & Kashmir", "Whole of India", "Whole of India except the state of Jammu & Kashmir & Pondicherry", "None of the above"], answer: "Whole of India" },
+            { question: "What is time of supply of goods, in case of forward charge?", options: ["Date of issue of invoice", "Due date of issue of invoice", "Date of receipt of consideration by the supplier", "Earlier of (a) & (b)"], answer: "Earlier of (a) & (b)" },
+            { question: "What is time of supply of goods, in case of supplier opting for composition levy under Section 10 of the CGST Act, 2017?", options: ["Date of issue of invoice", "Date of receipt of consideration by the supplier", "Latter of (a) & (b)", "Earlier of (a) & (b)"], answer: "Earlier of (a) & (b)" },
+            { question: "What is the time of supply of vouchers when the supply with respect to the voucher is identifiable?", options: ["Date of issue of voucher", "Date of redemption of voucher", "Earlier of (a) & (b)", "(a) & (b) whichever is later"], answer: "Date of issue of voucher" },
+            { question: "What is the time of supply of vouchers when the supply with respect to the voucher is not identifiable?", options: ["Date of issue of voucher", "Date of redemption of voucher", "Earlier of (a) & (b)", "(a) & (b) whichever is later"], answer: "Date of redemption of voucher" },
+            { question: "What is the time of supply of service if the invoice is issued within 30 days from the date of provision of service?", options: ["Date of issue of invoice", "Date on which the supplier receives payment", "Date of provision of service", "Earlier of (a) & (b)"], answer: "Earlier of (a) & (b)" },
+            { question: "What is the time of supply of service where services are received from an associated enterprise located outside India?", options: ["Date of entry of services in the books of account of recipient of service", "Date of payment", "Earlier of (a) & (c)", "Date of entry of services in the books of the supplier of service"], answer: "Date of entry of services in the books of account of recipient of service" },
+            { question: "Time of supply means", options: ["The point in time when GST is actually paid by the supplier of goods or services", "The point in time when GST is actually paid after taking input credit by the supplier of goods or services", "The point in time when goods have been deemed to be supplied or services have been deemed to be provided", "The point in time when GST return is filed by the supplier of goods or services"], answer: "The point in time when goods have been deemed to be supplied or services have been deemed to be provided" },
+            { question: "What is the time of supply of services where the supplier is liable to pay tax under forward charge and the invoice is not issued within prescribed period under section 31(2)?", options: ["Date of issue of invoice", "Date of completion of provision of services", "Date of receipt of payment", "Date of completion of provision of service or date of receipt of payment; whichever is earlier."], answer: "Date of completion of provision of service or date of receipt of payment; whichever is earlier." },
+            { question: "What is the time of supply of import of service?", options: ["Date of entry of services in the books of account of recipient of service", "Date of payment", "61st day from the date of invoice", "Earlier of (a) & (b)"], answer: "Earlier of (b) & (c)" },
+            { question: "Which of the following shall not be included in value of supply?", options: ["GST", "Interest", "Late fee", "Commission"], answer: "GST" },
+            { question: "The value of supply should include:", options: ["Any non-GST taxes, duties, cesses, fees charged separately by supplier", "Interest, late fee or penalty for delayed payment of any consideration for any supply", "Subsidies directly linked to the price except subsidies provided by the Central and State Governments", "All of the above"], answer: "All of the above" },
+            { question: "Value of supply under section 15(1) is:", options: ["Wholesale price", "Market value", "Maximum retail price", "Transaction value"], answer: "Transaction value" },
+            { question: "Which of the following forms part of transaction value? 1) GST compensation cess 2) Payments made to third parties by the recipient on behalf of the supplier in relation to the supply 3) Entertainment tax levied by local authority 4) Commission paid to an agent and recovered from the recipient 5) Inspection charges at recipient's site 6) Charges for delay in payment waived off by supplier", options: ["1, 2, 3, 4 & 5", "2, 3, 4, 5 & 6", "2, 3, 4 & 5", "All of the above"], answer: "2, 3, 4 & 5" },
+            { question: "When can the transaction value be rejected for computation of value of supply", options: ["When the buyer and seller are related and price is not the sole consideration", "When the buyer and seller are related or price is not the sole consideration", "It can never be rejected", "When the goods are sold at very low margins"], answer: "When the buyer and seller are related or price is not the sole consideration" },
+            { question: "What deductions are allowed from the transaction value", options: ["Discounts offered to customers, subject to conditions", "Packing Charges, subject to conditions", "Amount paid by customer on behalf of the supplier, subject to conditions", "Freight charges incurred by the supplier for CIF terms of supply, subject to conditions"], answer: "Discounts offered to customers, subject to conditions" },
+            { question: "Rule 30 of the CGST Rules inter alia provides value of supply of goods or services or both based on cost shall be ...........% of cost of production or manufacture or the cost of acquisition of such goods or the cost of provision of such services", options: ["100", "10", "110", "120"], answer: "110" },
+            { question: "Aggregate turnover includes:", options: ["Taxable supplies of goods or service or both", "Exempt supplies of goods", "Exports", "All of the above"], answer: "All of the above" },
+            { question: "Which of the following persons are not liable for registration?", options: ["Any person engaged exclusively in supplying services wholly exempt from tax", "Casual Taxable Person", "Both (a) and (b)", "None of the above"], answer: "Any person engaged exclusively in supplying services wholly exempt from tax" },
+            { question: "Within how many days a person should apply for registration?", options: ["Within 60 days from the date he becomes liable for registration.", "Within 30 days from the date he becomes liable for registration.", "No Time Limit", "Within 90 days from the date he becomes liable for registration."], answer: "Within 30 days from the date he becomes liable for registration." },
+            { question: "A person having business verticals in a State obtain a separate registration for each business vertical.", options: ["Single, shall", "Multiple, shall", "Multiple, may", "Single, may"], answer: "Multiple, may" },
+            { question: "What is the validity of the registration certificate?", options: ["One year", "No validity", "Valid till it is cancelled.", "Five years."], answer: "Valid till it is cancelled." },
+            { question: "The registration certificate granted to Non-resident taxable person is valid for days from the effective date of registration.", options: ["30", "60", "90", "120"], answer: "90" },
+            { question: "If an entity has multiple branches within the same state, it requires", options: ["Registration for each branch separately", "Single registration for all the branches", "Multiple registration or single registration at the option of the Assessee", "Registration for each branch separately if the turnover of each branch exceeds INR 20 Lakhs"], answer: "Single registration for all the branches" },
+            { question: "Which of the following persons are not liable for registration?", options: ["Any person engaged exclusively in supplying goods or services wholly exempt from tax", "Causal taxable person", "Non-resident taxable person", "None of the above"], answer: "Any person engaged exclusively in supplying goods or services wholly exempt from tax" },
+            { question: "An agriculturist is not required to take registration if he supplies", options: ["Any agricultural produce", "Any agricultural produce grown by him or other agriculturalist", "Agricultural produce out of cultivation of land", "All the above"], answer: "Agricultural produce out of cultivation of land" },
+            { question: "Which of the following forms are used for applicable for registration?", options: ["Form GSTR-1", "Form GSTR-2", "Form GST REG-01", "Form GST REG-02"], answer: "Form GST REG-01" },
+            { question: "Which of the following statement are correct?", options: ["Voluntary registration not possible under GST", "Voluntarily registered person is not liable to comply with all the provisions of the GST", "A person may get himself registered voluntarily and shall comply with all the provisions of GST", "None of the above"], answer: "A person may get himself registered voluntarily and shall comply with all the provisions of GST" },
+            { question: "An E-commerce operator should get itself registered", options: ["Irrespective of the threshold limit", "If his aggregate turnover exceeds the threshold limit of INR 20,00,000", "If he is liable to collect tax at source and his aggregate turnover exceeds the threshold limit", "If he is liable to collect tax at source"], answer: "Irrespective of the threshold limit" },
+            { question: "There will be deemed approval of registration if no action is taken on application", options: ["Within a period of 3 working days from the date of submission of the application", "Within a period of 7 working days from the date of submission of the application", "Within a period of 10 working days from the date of submission of the application", "Within a period of 14 working days from the date of submission of the application"], answer: "Within a period of 3 working days from the date of submission of the application" },
+            { question: "A certificate of registration shall be issued by the proper officer in form", options: ["GST REG-02", "GST REG-03", "GST REG-04", "GST REG-06"], answer: "GST REG-06" },
+            { question: "Which of the following requires amendment in the registration certificate?", options: ["Change of name of the registered person", "Change in constitution of the registered person", "Switching over from composition scheme to normal scheme or vice versa", "All of the above"], answer: "All of the above" },
+            { question: "A voluntarily registered person's registration can be cancelled if the person does not start business within", options: ["3 months from the date of registration", "6 months from the date of registration", "9 months from the date of registration", "1 months from the date of registration"], answer: "6 months from the date of registration" },
+            { question: "Registration can be cancelled by the proper officer if the person registered under composition scheme has not furnished return for", options: ["3 consecutive tax periods", "6 consecutive tax periods", "For a consecutive period of 6 months", "For a consecutive period of 1 year"], answer: "3 consecutive tax periods" },
+            { question: "Any registered person, whose registration is cancelled by the proper officer on his own motion may apply to such officer for revocation of cancellation of the registration in the prescribed manner within from the date of service of the cancellation order.", options: ["180 days", "120 days", "90 days", "30 days"], answer: "30 days" },
+            { question: "The proper officers may cancel suo motu the registered where a person paying tax has not furnished returns for", options: ["3 consecutive tax periods", "4 consecutive tax periods", "2 consecutive tax periods", "5 consecutive tax periods"], answer: "3 consecutive tax periods" },
+            { question: "As per section 25 of CGST Act, 2017, a casual taxable person shall apply for registration at least prior to the commencement of business.", options: ["5 days", "10 days", "7 days", "30 days"], answer: "5 days" },
+            { question: "In case of taxable supply of services, invoice shall be issued within a period of from the date of supply of service.", options: ["30 days", "45 days", "60 days", "90 days"], answer: "30 days" },
+            { question: "In case of taxable supply of services by an insurer, invoice shall be issued within a period of from the date of supply of service.", options: ["30 days", "45 days", "60 days", "90 days"], answer: "45 days" },
+            { question: "Where the goods being sent or taken on approval for sale or return are removed before the supply takes place, the invoice shall be issued:", options: ["before/at the time of supply", "6 months from the date of removal", "Earlier of (a) or (b)", "None of the above"], answer: "Earlier of (a) or (b)" },
+            { question: "Registered person may issue a consolidated tax invoice for such supplies at the close of each day in respect of all such supplies provided", options: ["The recipient is not a registered person", "The recipient does not require such invoice", "The value of goods and services or both per invoice is less than INR 200", "All the above conditions are satisfied"], answer: "All the above conditions are satisfied" },
+            { question: "In case of supply of exempted goods or services or both, the registered person shall issue", options: ["A tax invoice", "A bill of supply", "Receipt voucher", "Any of the above"], answer: "A bill of supply" },
+            { question: "In case of supply of goods by a composition dealer the registered person shall issue", options: ["A tax invoice", "A bill of supply", "Receipt voucher", "Any of the above"], answer: "A bill of supply" },
+            { question: "Where advance payment is received, the registered person shall issue", options: ["A tax invoice", "A bill of supply", "Receipt voucher", "Any of the above"], answer: "Receipt voucher" },
+            { question: "The tax invoice in case of supplier of goods is issued in", options: ["Triplicate", "Duplicate", "Either (a) or (b) at the option of Taxpayer", "Either (a) or (b) at the option of PO"], answer: "Triplicate" },
+            { question: "What is the nature of supply if the nature of Supply is not determinable?", options: ["Intra-state", "Inter-state", "Either (a) or (b) at the option of Taxpayer", "Either (a) or (b) at the option of PO"], answer: "Inter-state" },
+            { question: "Which of these electronic ledgers are maintained online?", options: ["Electronic liability register", "Electronic credit ledger", "Electronic cash ledger", "All of the above"], answer: "All of the above" },
+            { question: "Deposits towards tax, penalty, interest, fee or any other amount are credited into the of a taxable person.", options: ["Electronic liability register", "Electronic credit ledger", "Electronic cash ledger", "All of the above"], answer: "Electronic cash ledger" },
+            { question: "Input tax credit as self-assessed in the return of the registered person shall be credited to which of the following ledger?", options: ["Electronic liability register", "Electronic credit ledger", "Electronic cash ledger", "All of the above"], answer: "Electronic credit ledger" },
+            { question: "Which of the following items are debited to electronic credit ledger?", options: ["Output tax", "Interest", "Penalty", "All of the above"], answer: "Output tax" },
+            { question: "Which input tax credit cannot be claimed against which output tax liability?", options: ["IGST, SGST", "CGST, IGST", "SGST, IGST", "CGST, SGST"], answer: "CGST, SGST" },
+            { question: "Interest is payable on:", options: ["Belated payment of tax", "Undue/excess claim of input tax credit", "Undue/ excess reduction in output tax liability", "All of the above"], answer: "All of the above" },
+            { question: "Which of the following liability cannot be adjusted against input tax credit of CGST?", options: ["IGST", "SGST/UTGST", "All of the above", "None of the above"], answer: "SGST/UTGST" },
+            { question: "Which of the following shall be discharged first, while discharging liability of a taxable person?", options: ["All dues related to previous tax period", "All dues related to current tax period", "Demand raised under section 73 and 74", "No such condition is mandatory"], answer: "All dues related to previous tax period" },
+            { question: "Which date is considered as date of deposit of the tax dues", options: ["Date of presentation of cheque or", "Date of payment or", "Date of credit of amount in the account of Government", "None of the above"], answer: "Date of credit of amount in the account of Government" },
+            { question: "Who is required to furnish details of outward supplies in Form GSTR-1?", options: ["Person paying tax under composition scheme", "Non-resident taxable person", "Both (a) & (b)", "None of the above"], answer: "None of the above" },
+            { question: "What does N stand for in HSN?", options: ["Network", "Nationalization", "Nomenclature", "Nomination"], answer: "Nomenclature" },
+            { question: "Which form is furnished for submission of details of outward supplies u/s 37?", options: ["GSTR-1", "GSTR-2", "GSTR-3", "GSTR-5"], answer: "GSTR-1" },
+            { question: "What is the due date for submission of monthly GSTR-1?", options: ["on or before 10th day of the immediately succeeding month", "on or before 15th day of the immediately succeeding month", "on or before 17th day of the immediately succeeding month", "on or before 20th day of the immediately succeeding month"], answer: "on or before 10th day of the immediately succeeding month" },
+            { question: "Composition tax payer is required to file return in Form no.", options: ["GSTR-2", "GSTR-3", "GSTR-4", "GSTR-5"], answer: "GSTR-4" },
+            { question: "The due date for filing GSTR-3B is", options: ["on 10th day of the next month", "on 15th day of the next month", "on 17th day of the next month", "on or before 20th day of the next month"], answer: "on or before 20th day of the next month" },
+            { question: "Which of the following are not required to file the Annual Return?", options: ["Input Service Distributor", "Casual Taxable Person", "Non-resident Taxpayer", "All of the above"], answer: "All of the above" },
+            { question: "As per GST Law only citizen of India can act at as GST practitioner", options: ["False", "True", "Partly one", "None of the above"], answer: "True" },
+            { question: "Who is authorised to conduct audit under section 35(5) of the CGST Act, 2017?", options: ["Chartered accountant", "Cost accountant", "Company secretary", "1 or 3 only"], answer: "1 or 3 only" },
+            { question: "A registered person whose aggregate turnover during a FY exceeds INR 2 crores is required to file which of thefollowing documents.", options: ["Annual Return", "Audited annual accounts", "A Reconciliation Statement, duly certified, in prescribed form.", "All of the above"], answer: "All of the above" },
+            // From levy gst.pdf
+            { question: "What are different types of supplies covered under the scope of supply?", options: ["Supplies made with consideration", "Supplies made without consideration", "Both of the above", "None of the above"], answer: "Both of the above" },
+            { question: "What are the factors differentiating composite supply & mixed supply?", options: ["Nature of bundling i.e. artificial or natural", "Existence of principal supply", "Both of the above", "None of the above"], answer: "Both of the above" },
+            { question: "What would be the tax rate applicable in case of composite supply?", options: ["Tax rate as applicable on principal supply", "Tax rate as applicable on ancillary supply", "Tax rate as applicable on respective supply", "None of the above"], answer: "Tax rate as applicable on principal supply" },
+            { question: "What would be the tax rate applicable in case of mixed supply?", options: ["Tax rate as applicable on supply attracting the lowest rate of tax", "Tax rate as applicable on supply attracting the highest rate of tax", "Tax @ 28%", "None of the above"], answer: "Tax rate as applicable on supply attracting the highest rate of tax" },
+            { question: ".....of the Constitution provides that no tax shall be levied or collected except by authority of law?", options: ["Article 254", "Article 245", "Article 265", "Article 256"], answer: "Article 265" },
+            { question: "What is the maximum rate prescribed under CGST Act?", options: ["12%", "28%", "20%", "18%"], answer: "20%" },
+            { question: "What is the maximum rate prescribed under UTGST Act?", options: ["14%", "28%", "20%", "30%"], answer: "20%" },
+            { question: "What are the supplies on which reverse charge mechanism would apply?", options: ["Notified categories of goods or services or both under section 9(3)", "Inward supply of goods or services or both from an unregistered dealer under section 9(4)", "Both the above", "None of the above"], answer: "Notified categories of goods or services or both under section 9(3) as section 9(4) has been deferred presently." },
+            { question: "Which of the following services are covered under Reverse Charge Mechanism of CGST Act, 2017? i. Legal Consultancy ii. Goods Transport Agency iii. Manpower Supply iv. Rent-a-Cab", options: ["i & iii", "i & iv", "i & ii", "All the above"], answer: "i and ii" },
+            { question: "In case of GTA services provided to an Individual not registered under GST and not a business entity, liability to pay GST is on", options: ["Supplier", "Recipient", "Both", "Exempt"], answer: "Exempt" },
+            { question: "In case of sponsorship services provided by Mr. A to M/s AB Ltd., liability to pay GST is on:", options: ["Mr. A", "M/s AB Ltd.", "Both", "None of the above"], answer: "M/s AB Ltd." },
+            { question: "In case of renting of land, inside an Industrial estate, by State Government to a registered manufacturing company, GST is:", options: ["Exempted", "Applicable under Normal Charge", "Applicable under Reverse Charge", "None of the above"], answer: "Applicable under Reverse Charge" },
+            { question: "In case of services by an insurance agent to Ms. ABC Insurance Co. Ltd., GST is to be paid by:", options: ["Insurance Agent", "ABC Insurance Co. Ltd.", "Both", "None of the above"], answer: "ABC Insurance Co. Ltd." },
+            { question: "Sitting fees received by director of XYZ Ltd., is liable for GST in the hands of the..", options: ["Director", "XYZ Ltd", "Both of above", "None of the above"], answer: "XYZ Ltd." },
+            { question: "Services by a recovery agent to M/s ZZZ Bank Ltd., are liable for GST in the hands of:", options: ["M/s ZZZ Bank Ltd.", "Recovery agent", "Both the above", "None of the above"], answer: "M/s ZZZ Bank Ltd." },
+            { question: "In case of lottery procured from State Government by a lottery distributor, GST is payable by:", options: ["Lottery distributor", "State Government", "Both the above", "None of the above"], answer: "Lottery distributor" },
+            { question: "Reverse charge under section 9(3) of the CGST Act is applicable on:-", options: ["Only on notified services", "Only on notified goods", "Notified goods & services", "None of the above"], answer: "Notified goods & services" },
+            { question: "If Tobacco leaves procured from an Agriculturist by a registered person, then:", options: ["Reverse charge is applicable", "Normal charge is applicable", "Joint charge is applicable", "None of the above"], answer: "Reverse charge is applicable" },
+            { question: "In case M/s. PQR Ltd., a registered person, has availed rent-a-cab service from M/s ABC Travels (Proprietor) service then which one of the following is true:-", options: ["Reverse charge is applicable as this is a notified service.", "Reverse charge is applicable if ABC Travels is not registered.", "Joint charge is applicable", "None of the above"], answer: "Reverse charge is applicable if ABC Travels is not registered." },
+            { question: "Reverse charge is applicable:", options: ["Only on intra-State supplies", "Only on inter-State supplies", "Both intra-State and inter-State supplies", "None of the above"], answer: "Both intra-State and inter-State supplies" },
+            { question: "Banking services provided by Department of post:", options: ["Taxable & Reverse Charge Mechanism is applicable", "Taxable & Normal Charge is applicable", "Exempt from GST", "Nil rated"], answer: "Exempt from GST" },
+            { question: "If a supplier is under the composition scheme, does RCM still apply to the recipient", options: ["Yes", "No", "Maybe", "Not applicable"], answer: "No" },
+            { question: "If all supplies made by a supplier are covered under RCM, should they still register under the CGST Act if the threshold exceeds the prescribed limit", options: ["Yes", "No", "Maybe", "Not applicable"], answer: "No" },
+            { question: "When can credit for tax paid under reverse charge be taken?", options: ["Same month", "Next month", "Any of the two months", "After one quarter"], answer: "Same month" },
+            { question: "If a supplier is under the composition scheme, then whether tax will be paid under reverse charge by the composition supplier:", options: ["Yes", "No", "Maybe", "Not applicable"], answer: "Yes" },
+            { question: "Whether services supplied by individual Direct Selling Agents (DSAs) to banks/ non-banking financial company (NBFCs) will be covered under Reverse Charge Mechanism:", options: ["Yes", "No", "Maybe", "Not applicable"], answer: "Yes" },
+            { question: "Which of the following persons can opt for composition scheme?", options: ["Person making any supply of goods which are not leviable to tax under this Act;", "Person making any inter-State outward supplies of goods and services(except restaurant services);", "Person effecting supply of goods through an e-commerce operator liable to collect tax at source", "Person providing restaurant services"], answer: "Person providing restaurant services" },
+            { question: "What is the threshold limit of turnover in the preceding financial year for opting to pay tax under composition scheme for States other than special category States ?", options: ["20 lacs", "10 lacs", "50 lacs", "1 crore"], answer: "1 crore" },
+            { question: "What is the threshold limit of turnover in the preceding financial year for opting to pay tax under composition scheme for special category states?", options: ["25 lacs", "50 lacs", "75 lacs", "1 crore"], answer: "75 lacs" },
+            { question: "What is the rate applicable under CGST to a registered person being a manufacturer opting to pay taxes under composition scheme?", options: ["2.5%", "1%", "0.5%", "No composition for manufacturer"], answer: "0.5%" },
+            { question: "What is the rate applicable under CGST to a registered person being a hotelier (providing restaurant and accommodation services) opting to pay taxes under composition scheme?", options: ["1%", "0.5%", "2.5%", "Not eligible for composition scheme thus liable to pay normal tax"], answer: "Not eligible for composition scheme thus liable to pay normal tax" },
+            { question: "Mr. Richard, a trader in Delhi has opted for composition scheme of taxation under GST. Determine the rate of total GST payable by him under composition scheme:", options: ["0.5% CGST & 0.5% SGST", "2.5% CGST & 2.5% UTGST", "5% IGST", "1% IGST"], answer: "0.5% CGST & 0.5% SGST" },
+            { question: "Can a registered person opt for composition scheme only for one out of his 3 business verticals having same Permanent Account Number?", options: ["Yes", "No", "Yes, subject to prior approval of the Central Government", "Yes, subject to prior approval of the concerned State Government"], answer: "No" },
+            { question: "Can composition scheme be availed if the registered person effects inter-State supplies?", options: ["Yes", "No", "Yes, subject to prior approval of the Central Government", "Yes, subject to prior approval of the concerned State Government"], answer: "No" },
+            { question: "Can a registered person under composition scheme claim input tax credit?", options: ["Yes", "No", "Input tax credit on inward supply of goods only can be claimed", "Input tax credit on inward supply of services only can be claimed"], answer: "No" },
+            { question: "Can a registered person opting for composition scheme collect tax on his outward supplies?", options: ["Yes", "No", "Yes, if the amount of tax is prominently indicated in the invoice issued by him", "Yes, only on such goods as may be notified by the Central Government"], answer: "No" },
+            { question: "Which of the following will be excluded from the computation of 'aggregate turnover'?", options: ["Value of taxable supplies", "Value of exempt Supplies", "Non-taxable supplies", "Value of inward supplies on which tax is paid on reverse charge basis"], answer: "Value of inward supplies on which tax is paid on reverse charge basis" },
+            { question: "What will happen if the turnover of a registered person opting to pay taxes under composition scheme during the year 2017-18 crosses threshold limit?", options: ["He can continue under composition scheme till the end of the financial year", "He will be liable to pay tax at normal rates of GST on the entire turnover for the financial year 2017-18", "He will cease to remain under the composition scheme with immediate effect", "He will cease to remain under the composition scheme from the quarter following the quarter in which the aggregate turnover exceeds threshold limit"], answer: "He will cease to remain under the composition scheme with immediate effect" },
+            // From Sample MCQs Income Tax- DEA.docx
+            { question: "The basis of charge under the head income from house property under income tax act, 1961.", options: ["Rent Received", "Fair Market Value of the Property", "Annual Value", "None of the above"], answer: "Annual Value" },
+            { question: "Annual value is defined u/s", options: ["23(1)", "22(1)", "21(1)", "None of the above"], answer: "23(1)" },
+            { question: "Mr. A owns a house property. He lent it to Mr.B at 20,000 p.m. Mr.B sublet it to Mr. C on monthly rent of ` 30,000 p.m. Rental income of A is taxable under the head ....", options: ["Income from Other Sources", "Income from House Property", "Income from Salary", "None of this"], answer: "Income from House Property" },
+            { question: "What % is allowed as deduction from the annual value.", options: ["20%", "25%", "30%", "None of Above"], answer: "30%" },
+            { question: "Which purposes are deductible from annual value for Interest on loan taken?", options: ["Construction", "Purchase", "Repair", "All of the Above"], answer: "All of the Above" },
+            { question: "Annual value of self-occupied house is....", options: ["Nil", "Equal to Municipal Value", "Equal to Fair rent", "None of the above"], answer: "Nil" },
+            { question: "Which of the following conditions must be satisfied to charge the rental income under the head Income of House Property:", options: ["The asssessee should be one of the property", "The property should consist of any buildings or lands", "The property should not be used by the owner for the purpose of business or professional purpose", "All of the above"], answer: "All of the above" },
+            { question: "Mr. A owns a house property. He lent it to Mr. B at ` 10,000 p.m. Mr. B sublet it to Mr. C on monthly rent of ` 20,000 p.m. Rental income of Mr. B is taxable under the head", options: ["Income from Other Sources", "Income from House Property", "Income from Salary", "None of the Above"], answer: "Income from Other Sources" },
+            { question: "In income from House Property, A sum equal to 30% is allowed as deduction from the annual value as", options: ["Basic Deduction", "Standard Deduction", "Deduction", "All of the above"], answer: "Standard Deduction" },
+            { question: "Interest for pre-acquisition period is deductible in ……………….equal instalments", options: ["7", "6", "5", "4"], answer: "5" },
+            { question: "which is the charging section under income from house property section ?", options: ["sec 20", "sec 21", "sec 22", "None of the above"], answer: "sec 22" },
+            { question: "income from sub-letting of house property is Taxable as under........head in income tax", options: ["income from house property", "income from other sources", "income from capital gain", "None of the above"], answer: "income from other sources" },
+            { question: "Pre-construction interest means", options: ["interest paid after the completion of the house", "interest paid prior to the completion of the house", "Same Period", "None of the above"], answer: "interest paid prior to the completion of the house" },
+            { question: "Standard deduction is allowed 30% of the ....", options: ["Net profit", "gross profit", "Net Annual Value", "None of the above"], answer: "Net Annual Value" },
+            { question: "maximum deduction allowable on purchase , acquisition or construction of the house before 01.04.1999", options: ["30000", "40000", "50000", "None of the above"], answer: "30000" },
+            { question: "Income tax is a………………….", options: ["Professional tax", "Direct tax", "Indirect tax", "Service tax"], answer: "Direct tax" },
+            { question: "Income tax rates are fixed in……………..", options: ["Income tax Act", "Finance Act", "Income tax rules", "Finance rules"], answer: "Finance Act" },
+            { question: "Rebate of Income tax is defined as per section ……………..", options: ["81A", "87A", "81C", "87C"], answer: "87A" },
+            { question: "Assessment year is the period of 12 months commencing from …………Every year.", options: ["1st March", "31st March", "1st April", "30 th April"], answer: "1st April" },
+            { question: "Health & Educational Cess is charged at the rate of ……..", options: ["2%", "1%", "3%", "4%"], answer: "4%" },
+            { question: "Income from Salary is explained in the section ……………………", options: ["12 to 14", "15 to 17", "18 to 22", "24 to 26"], answer: "15 to 17" },
+            { question: "Bonus paid by the employer to the employee is …………", options: ["Fully Taxable", "Partly Taxable", "Fully Exempted", "None of these"], answer: "Fully Taxable" },
+            { question: "If the assessee is living in own house HRA is …………..", options: ["Fully Taxable", "Partly Taxable", "Fully Exempted", "None of these"], answer: "Fully Taxable" },
+            { question: "Previous year means the financial year immediately preceding the…………………...", options: ["Accounting Year", "Assessment Year", "All of the above", "None of the above"], answer: "Assessment Year" },
+            { question: "Rent from vacant plot of land is assessible under the head …………………", options: ["Income from HP", "Income from Other Source", "Income from Capital Gain", "None of the above"], answer: "Income from Other Source" },
+            { question: "What is expected rent?", options: ["Municipal value or Fair value whichever is lower", "Municipal value or Fair value whichever is higher", "Municipal value or Fair value whichever is higher subject to standard rent", "None of these"], answer: "Municipal value or Fair value whichever is higher subject to standard rent" },
+            { question: "The Gross annual value of the property is depends upon the ……………….", options: ["Standard rent", "Municipal Valuation", "Fair rent", "All of the above"], answer: "All of the above" },
+            { question: "Mr. Shushant is the owner of a house, the details of which are given below the gross annual value would be ……………... Municipal value Rs. 36,000, Actual rent Rs. 32,000, Fair Rent Rs 36,000 Standard Rent Rs.40,000", options: ["36,000", "35,000", "30,000", "40,000"], answer: "36,000" },
+            { question: "Interest on capital, borrowed on 10.10.2020, for self-occupied property is deductible up to a maximum amount of ………………...", options: ["50,000", "1,50,000", "2,00,000", "None of the above"], answer: "2,00,000" },
+            { question: "Interest on loan for self-occupied house taken before 1st April, 1999 will be allowed up to ……………………...", options: ["30,000", "1,50,000", "10,000", "50,000"], answer: "30,000" },
+            { question: "The assesses can claim relief under which section for arrears or advance salary.", options: ["Section89(2)", "Section 89(1)", "Section89(4)", "None of the Above"], answer: "Section 89(1)" },
+            { question: "Any benefits attached to an office or position in addition to salary or wages is ......", options: ["Allowances", "Perquisites", "Benefits", "None of the Above"], answer: "Perquisites" },
+            { question: "Rebate u/s 87A is allowed to an Individual who is resident in India and whose total income does not exceed ________.", options: ["Rs. 2,50,000", "Rs. 3,00,000", "Rs. 5,00,000", "None of the above"], answer: "Rs. 5,00,000" },
+            { question: "The time limit for acquisition or construction of self-occupied house property for claiming deduction of interest is:", options: ["3 years", "5 years", "8 years", "10 years"], answer: "5 years" },
+            { question: "Income tax is a:", options: ["Indirect Tax", "Entertainment Tax", "Direct Tax", "None of the Above"], answer: "Direct Tax" },
+            { question: "Deduction u/s 24(a) is", options: ["30% of net annual value of the house property", "30% of gross annual value of house property", "30% of actual rent received", "None of the Above"], answer: "30% of net annual value of the house property" },
+            { question: "When the total income of an individual exceeds Rs.5 crore, the surcharge is payable @", options: ["5%", "7%", "37%", "12%"], answer: "37%" },
+            { question: "The return of income is to be furnished in", options: ["ITNS 281", "Form 26AS", "Form 26Q", "ITR 1 – to 7 (as the case may be)"], answer: "ITR 1 – to 7 (as the case may be)" },
+            { question: "……. is the acknowledgement of filing the return of income.", options: ["ITR – 4", "ITR – V", "Form 26AS", "Form 26QB"], answer: "ITR – V" },
+            { question: "Permanent Account Number (PAN) is a _____ digit unique alphanumeric number issued by the Income Tax Department.", options: ["Twenty", "Fifteen", "Ten", "Five"], answer: "Ten" },
+            { question: "What is the amount of Standard Deduction from salary", options: ["40,000", "50,000", "100,000", "No deduction"], answer: "50,000" },
+            { question: "It is mandatory for employee to report PAN of the landlord to the employer if rent paid per annum is more than Rs.", options: ["50,000", "75,000", "100,000", "None of the above"], answer: "100,000" },
+            { question: "Children education allowance received by an employee from his employer is ₹ 80 per month per child for 3 children. Taxable education allowance will be", options: ["₹ 960", "₹ 480", "Nil", "₹ 1,200"], answer: "₹ 960" },
+            { question: "During the previous year 2020-21, Barun received a watch worth ₹ 20,000 from his employer. The taxable value of the watch will be", options: ["₹ 20,000", "₹ 15,000", "Nil", "None of the above"], answer: "₹ 15,000" },
+            { question: "Govt, of India paid a salary of ₹ 5 lakh and allowances and perquisites valued at ₹ 2.20 lakh to a person who is a citizen of India for the services rendered by him outside India for 5 months during the previous year. His total income chargeable to tax would be:", options: ["₹ 6,80,000", "₹ 4,50,000", "₹ 5,70,000", "Nil"], answer: "₹ 4,50,000" },
+            { question: "Ms. Janhvi is provided with an interest loan by her employer for the purchase of a house. The value of the perquisite shall be:", options: ["Simple interest computed at the rate charged by the Central Government to its employees on 1st April of the previous year", "Simple interest computed at the rate charged by State Bank of India on 1st April of the previous year", "Simple interest computed at the rate charged by National Housing Bank on 1st April of the previous year", "Simple interest computed at the rate determined by the employer on 1 st April of the previous year"], answer: "Simple interest computed at the rate charged by State Bank of India on 1st April of the previous year" },
+            { question: "Allowances and perquisites allowed to an employee for services rendered outside India are tax-free in case of –", options: ["All types of employees", "Government employees only", "Non-government employees only", "None of the above"], answer: "Government employees only" },
+            { question: "The maximum amount eligible for exemption in respect of encashment of earned leave on retirement is:", options: ["₹ 3,00,000", "₹ 10,00,000", "₹ 50,000", "₹ 5,00,000"], answer: "₹ 3,00,000" },
+            { question: "When interest on employee’s own contribution from the unrecognized provident fund is received, it is:", options: ["taxable as income from other sources", "taxable as income from salary", "exempt from tax", "taxable if the interest exceeds ₹ 10,000"], answer: "taxable as income from other sources" },
+            { question: "Employer’s contribution to Recognized Provident Fund (RPF) in excess of 12% of salary income of an employee shall be treated as:", options: ["Taxable income from salaries", "Deemed income from salaries", "Exempted income", "Income of other sources"], answer: "Taxable income from salaries" },
+            { question: "Interest free loan will not be regarded as perquisite given by employer to employee if loan given is upto Rupees", options: ["10,000", "5,000", "20,000", "15,000"], answer: "20,000" },
+            { question: "On retirement, receipt of accumulated balance of Recognized Provident Fund will be exempt only if employee has rendered continuous service of _____ years", options: ["3", "5", "8", "10"], answer: "5" },
+            { question: "Pension is ……………under the salary head.", options: ["fully taxable", "partially taxable", "not taxable", "none of the above"], answer: "fully taxable" },
+            { question: "The children education allowance, the amount exempted from taxableincome is limited to", options: ["` 100 per month per child upto 3 children", "` 1,000 per year per child upto 2 children", "` 100 per year per child upto 2 children", "none of the above"], answer: "` 100 per year per child upto 2 children" },
+            { question: "Income accrued outside India and received outside India is taxable in case of.", options: ["resident and ordinary resident (ror) only", "resident but not ordinary resident (rnor) only", "non-resident only", "ror, rnor and non-resident"], answer: "resident and ordinary resident (ror) only" },
+            { question: "The house rent allowance (HRA) under the salary head of Income Tax Act is given by", options: ["section 10", "sec 10(13a)", "section 11(13b)", "section 11"], answer: "sec 10(13a)" },
+            { question: "……………….of Income Tax Act defines the perquisites and their valuation.", options: ["section 18", "section17", "section 18(c)", "section 17(c)"], answer: "section 17(c)" },
+            { question: "Arrears of salary are taxable in the year of ……………….", options: ["payment", "Receipt", "Accrual", "None of the above"], answer: "Receipt" },
+            { question: "Telephone provided at the residence of an employee by employer is ………….. perquisite.", options: ["Non-taxable", "Taxable", "Partly Exempt", "None of the above"], answer: "Non-taxable" },
+            { question: "………… relationship is necessary for taxing the remuneration under the head income from salary.", options: ["employer-employee", "employee-employee", "None of the above", "Both a and b"], answer: "employer-employee" },
+            { question: "Compensation on termination of employment will be taxable under the head …………..", options: ["Income from other sources", "Income from salary", "Not taxable as it is capital receipt", "Fully Exempt"], answer: "Income from salary" },
+            { question: "Deductions in respect of salary are covered u/s ………….", options: ["17", "16", "15", "None of the above"], answer: "16" },
+            { question: "Income Tax is imposed by .", options: ["State Government", "Central Government", "Both of the above", "Constitution of India"], answer: "Central Government" },
+            { question: "Highest Administrative Authority for Income Tax in India is .", options: ["Finance Minister", "CBDT", "President of India", "Director of Income Tax"], answer: "CBDT" },
+            { question: "Finance Bill becomes the Finance Act when it is passed by .", options: ["Lok Sabha", "Both Lok Sabha & Rajya Sabha", "Both House of Parliament & signed by President.", "Both House of Parliament & signed by Prime Minister."], answer: "Both House of Parliament & signed by President." },
+            { question: "As per Section 2(7),“Assesses” means a person", options: ["By whom any tax or other sum of money is payable", "Against whom proceeding has been taken under the act", "A person deemed to be assessee in default", "All of the above"], answer: "All of the above" },
+            { question: "‘Income’ includes the following types .", options: ["Legal", "Illegal", "Both", "None"], answer: "Both" },
+            { question: "Year in which income is taxable is known as ___ & year in which income is earned is known as ____ .", options: ["Previous Year, Assessment Year", "Assessment Year, Previous Year", "Assessment Year, Assessment Year", "Previous Year, Previous Year"], answer: "Assessment Year, Previous Year" },
+            { question: "In which of the following cases, income of PY is assessable in the previous year itself.", options: ["A persons leaving India", "Salaried Employee", "Illegal business", "Charitable institution"], answer: "A persons leaving India" },
+            { question: "Paid by Government of India to a Citizen of India for rendering services outside India is Exempt u/s 10(7).", options: ["Salary", "Allowance& perquisites", "Both (a) & (b)", "None of the above."], answer: "Allowance& perquisites" },
+            { question: "Incomes which are not included in total income of the assessee are called .", options: ["Exempt Incomes", "Incomes deductible under chapter VI-A.", "Taxable Incomes", "None of the above"], answer: "Exempt Incomes" },
+            { question: "Section __ of the Income tax Act, 1961 defines the term ‘Person’", options: ["4", "2(31)", "5", "2(32)"], answer: "2(31)" },
+            { question: "Section ___ of the Income Tax Act, 1961 defines the term ‘Previous year’", options: ["2(41)", "3", "4", "5"], answer: "3" },
+            { question: "Income is divided in ___ heads of income", options: ["4", "5", "6", "3"], answer: "5" },
+            { question: "section ____ classifies income under five heads", options: ["3", "14", "2(31)", "5"], answer: "14" },
+            { question: "Additional surcharge ( health & education cess) of 4% is payable on", options: ["Income tax", "Income Tax plus Surcharge", "Surcharge", "None of the above"], answer: "Income Tax plus Surcharge" },
+            { question: "Which of the following is not a Head of Income", options: ["Salaries", "Income from House Property", "Capital Gains", "Income from exports"], answer: "Income from exports" },
+            // From GST-MCQs-Chapter-5-Time-of-Supply-By-Vishal-Bhattad.pdf
+            { question: "Which section governs the provisions regarding determining time of supply of goods?", options: ["Section 12", "Section 13", "Section 14", "Section 15"], answer: "Section 12" },
+            { question: "Which section governs the provisions regarding determining time of supply of services?", options: ["Section 12", "Section 13", "Section 14", "Section 15"], answer: "Section 13" },
+            { question: "The time of supply fixes the point when the to/of GST arises.", options: ["Liability", "Payment", "Provision", "Recovery"], answer: "Liability" },
+            { question: "Reverse charge means the liability to pay tax by the of goods or services or both instead of the of such goods or services or both.", options: ["Recipient, Supplier", "Recipient, Agent", "Supplier, Recipient", "Agent, Recipient"], answer: "Recipient, Supplier" },
+            { question: "What is the date of receipt of payment?", options: ["Date on which payment is entered in the books of account", "Date on which payment is credited to the bank account", "Earlier of (a) or (b)", "Either of (a) or (b)"], answer: "Earlier of (a) or (b)" },
+            { question: "Which notification removed the requirement of payment of tax on advance receipt case of supply of goods?", options: ["Notification No. 10/2017- Central Tax dated 15.11.2017", "Notification No. 66/2017- Central Tax dated 15.11.2017", "Notification No. 70/2017 - Central Tax dated 15.11.2017", "None of the above"], answer: "Notification No. 66/2017- Central Tax dated 15.11.2017" },
+            { question: "The relaxation of non payment of taxes on the advance receipt is only to the supplier of goods and not to the providers of service.", options: ["Correct", "Incorrect", "Partially correct", "None of the above"], answer: "Correct" },
+            { question: "Mr. Ram sold goods to Mr. Shyam worth 5,00,000. The invoice was issued on 15th November. The payment was received on 30th November. The goods were supplied on 20th November. The time of supply of goods will be:-", options: ["15th November", "30th November", "20th November", "None of the above."], answer: "15th November" },
+            { question: "M/s ABC made an arrangement with M/x PQR for supply of goods on 15th July, at this time goods didn't cross frontiers. The payment of goods has been made on 16th July, while the invoice was made on 18th July. What will be the time of supply in such a case?", options: ["15th July", "16th July", "18th July", "16th July or 18th July whichever is suitable to supplier"], answer: "18th July" },
+            { question: "Determine the time of supply of goods a. Date of issue of Invoice by supplier-21st July b. Date of dispatch of goods by the supplier-22nd July c. Date of receipt of payment in bank account 15th June d. Date of record of payment in books of account - 17th June", options: ["21st July", "22nd July", "15th June", "17th June"], answer: "21st July" },
+            { question: "Banke Bihari (Pedewala), a famous sweets manufacturer, received an order for 200 Kg. of sweets on 2nd Nov, 2018. All 200 Kg. sweets were delivered on 5th Nov, 2018, without invoice. The invoice was raised on 6th Nov, 2018. Payment in full was made on 7th Nov, 2018. Determine the time of supply of goods in this case.", options: ["2nd November, 2018", "5th November, 2018", "6th November, 2018", "7th November, 2018"], answer: "5th November, 2018" },
+            { question: "What is time of supply of goods liable to tax under reverse charge mechanism?", options: ["Date of receipt of goods", "Date on which the payment is made", "Date immediately following 30 days from the date of issue of invoice by the supplier", "Earlier of (a) or (b) or (c)"], answer: "Earlier of (a) or (b) or (c)" },
+            { question: "On 04.09.2018, supplier invoices goods taxable on reverse charge basis to ABC & Co. ABC & Co. receives the goods on 12.09.2018 and makes payment on 30.9.2018. determine the time of supply.", options: ["04.09.2018", "04.10.2018", "12.09.2018", "30.09.2018"], answer: "12.09.2018" },
+            { question: "Mr. A, who has opted for composition levy, supplies goods worth Rs. 24,300 to Mr. B and issues an invoice dated 25.09.2018. Mr. B pays Rs. 25,000 on 1.10.2018. The excess Rs 700 is adjusted in the next invoice on 5.10.2018. Identify the time of supply and value of supply:", options: ["Rs. 25,000-1.10.2018", "For Rs. 24,300-25.09.2018 and for Rs. 700-1.10.2018", "For Rs. 24,300-25.09.2018 and for Rs. 700 - 5.10.2018.", "(b) or (c) at the option of supplier, who has opted for composition levy"], answer: "(b) or (c) at the option of supplier, who has opted for composition levy" },
+            { question: "Mr. X supplies services on 25.12.2017 and invoiced on 05.01.2018. The client pays by cheque on 29.12.2017, credited to Mr. X's bank on 06.01.2018. Payment recorded in client's books on 30.12.2017 and Mr. X's on 07.01.2018. The time of supply is:", options: ["29.12.2017", "30.12.2017", "06.01.2018", "05.01.2018"], answer: "05.01.2018" },
+            { question: "M/s. Radhika Travels paid in advance for a bus body on 10-Aug-2018. The work was completed and confirmed on 7-Sep-2018. The invoice was raised on 15-Sep-2018 and the bus was delivered on 16-Sep-2018. State the time of supply.", options: ["10-Aug-2018", "7-Sep-2018", "15-Sep-2018", "16-Sep-2018"], answer: "10-Aug-2018" },
+            { question: "Mr. A purchases redeemable vouchers on 1st January, valid till 30th June, redeemable against any goods. What is the time of supply?", options: ["1st January", "30th June", "The date of redemption of vouchers", "None of the above"], answer: "The date of redemption of vouchers" },
+            { question: "Value of services is Rs. 1,00,000. Invoice date is 5th Oct 2018. Advance of Rs. 25,000 received on 20th Sep 2018. Balance received on 7th Oct 2018. What is the time of supply for Rs. 1,00,000?", options: ["5th October 2018 for Rs. 1,00,000", "20th September 2018 for Rs. 1,00,000", "20th Sep 2018- Rs.25,000 & 5th Oct 2018 for Rs. 75,000", "20th Sep 2018- Rs. 25,000 & 7th Oct 2018 for Rs. 75,000"], answer: "20th Sep 2018- Rs.25,000 & 5th Oct 2018 for Rs. 75,000" },
+            { question: "What is the time of supply of service in case of reverse charge mechanism?", options: ["Date of payment as entered in the books of account of the recipient", "Date immediately following 60 days from the date of issue of invoice", "Date of invoice", "Earlier of (a) & (b)"], answer: "Earlier of (a) & (b)" },
+            { question: "What is the time of supply of service in case an associated enterprise receives services from the service provider located outside India?", options: ["Date of entry in the books of account of associated enterprise(recipient)", "Date of payment", "Earlier of (a) & (b)", "Date of entry in the books of the supplier of service"], answer: "Earlier of (a) & (b)" },
+            { question: "Continuous supply of services means a supply of services for a period exceeding with payment obligations.", options: ["1 year, annual", "3 months, periodic", "6 months, half yearly", "1 year, periodic"], answer: "3 months, periodic" },
+            { question: "What is the time of supply of service for the supply of taxable services up to Rs.1000 in excess of the amount indicated in the taxable invoice?", options: ["At the option of the supplier - Invoice date or Date of receipt of consideration", "Date of issue of invoice", "Date of receipt of consideration.", "Date of entry in books of account"], answer: "At the option of the supplier - Invoice date or Date of receipt of consideration" },
+            { question: "ABC Ltd. purchased 50 vouchers on 20.8.2018 from PQR Ltd. (footwear). Vouchers issued by ABC on 20.09.2018. Employees encashed them on 01.10.2018. Determine the time of supply of vouchers.", options: ["20.08.2018", "20.09.2018", "01.10.2018", "Supply is not identified"], answer: "20.08.2018" },
+            { question: "Ms. A purchased a gift voucher (redeemable against any product) on 30.7.2018. Her friend encashed it on 01.09.2018. Determine the time of supply.", options: ["30.07.2018", "05.08.2018", "01.09.2018", "Supply is identified"], answer: "01.09.2018" },
+            { question: "M/s. Tanatan received testing services on 10-May-2018. Payment entered in books on 16-May-2018 and credited to supplier on 19-May-2018. Supplier issued invoice on 18-May-2018. What is the time of supply?", options: ["10-May-2018", "18-May-2018", "16-May-2018", "19-May-2018"], answer: "18-May-2018" },
+            { question: "What is the time of supply of goods in residuary cases, in case where a periodical return has to be filed?", options: ["Date on which return is to be filed", "Actual date of filing of return", "Date of payment of tax", "Date of collection of tax"], answer: "Date on which return is to be filed" },
+            { question: "What is the time of supply in case of addition in the value of way of interest, late fee or penalty or any delayed payment of consideration?", options: ["Last date on which such late fees / penalty has been charged", "Date of payment of such additional amount", "Date of collection of whole amount", "It doesn't constitute supply"], answer: "Date of payment of such additional amount" },
+            { question: "Where goods are packed and transported with insurance, the supply of goods, packing materials, transport and insurance is a composite supply and supply of goods is the principal supply. Which section will govern the time of supply provisions in this case?", options: ["Section 12", "Section 13", "Section 14", "Section 15"], answer: "Section 12" },
+            { question: "In which of the following situations, 'New rate' shall be applicable?", options: ["When the goods have been supplied before the change in rate of tax but issue of invoice and receipt of payment is after the change in rate of tax.", "When the goods have been supplied after the change in rate of tax but issue of invoice and receipt of payment is before the change in rate of tax.", "When the supply of goods and issue of invoice has been done before the change in rate of tax but receipt of payment is after the change in rate of tax.", "When the supply of goods and receipt of payment has been done before the change in rate of tax."], answer: "When the goods have been supplied before the change in rate of tax but issue of invoice and receipt of payment is after the change in rate of tax." },
+            { question: "In which of the following situations, 'Old rate' shall be applicable?", options: ["When the goods have been supplied before the change in rate of tax but issue of invoice and receipt of payment is after the change in rate of tax.", "When the goods have been supplied after the change in rate of tax but issue of invoice and receipt of payment is before the change in rate of tax.", "When the supply of goods and issue of invoice has been done after the change in rate of tax but receipt of payment is before the change in rate of tax.", "When the supply of goods and receipt of payment has been done after the change in rate of tax but issue of invoice is before the change in rate of tax."], answer: "When the goods have been supplied after the change in rate of tax but issue of invoice and receipt of payment is before the change in rate of tax." },
+            { question: "Determine the amount of GST in case of supply of service of Rs. 10,00,000 on 04-09-2018 and invoice has also been issued on the same date. The date of payment is 30-08-2018. The CGST rate has been increased from 5% to 12% w.e.f. 01-09-2018.", options: ["Rs. 50,000", "Rs. 1,00,000", "Rs. 70,000", "Rs. 1,20,000"], answer: "Rs. 1,20,000" },
+            { question: "In cases of change in rate of tax and amount is credited to the bank account after 4 working days from the date of change in rate of tax, the date of receipt of payment will be:", options: ["Date of book entry or date of bank entry, whichever is earlier", "Date of bank entry", "Date of book entry", "Date of book entry or date of bank entry, whichever is later."], answer: "Date of bank entry" },
+            { question: "Goods supplied with invoice date 31st August. Tax rate changed from 18% to 28% on 1st September. Payment received on 2nd September. Which rate is applicable?", options: ["Lower of the two i.e. 18%", "Higher of the two i.e. 28%", "28% as supply has completed and payment has been received after change of rate to 28%", "18% as date of invoice and dispatch has happened before change of tax rate."], answer: "18% as date of invoice and dispatch has happened before change of tax rate." },
+            { question: "Service invoice raised 20-Jan, payment received 24-Jan. Tax rate changed 25-Jan. Payment credited to bank 31-Jan. Service rendered 1-Feb. What is rate and time of supply?", options: ["18%, 20-Jan-2018", "18%, 24-Jan-2018", "12%, 31-Jan-2018", "12%, 1-Feb-2018"], answer: "12%, 31-Jan-2018" },
+        ];
+
+        // --- DOM ELEMENTS ---
+        const quizContainer = document.getElementById('quiz-container');
+        const quizHeader = document.getElementById('quiz-header');
+        const questionArea = document.getElementById('question-area');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const scoreEl = document.getElementById('score');
+        const questionNumberEl = document.getElementById('question-number');
+        const totalQuestionsEl = document.getElementById('total-questions');
+        const progressBar = document.getElementById('progress-bar');
+        
+        const questionTextEl = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const feedbackMessageEl = document.getElementById('feedback-message');
+        
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const nextBtnContainer = document.getElementById('next-btn-container');
+        const restartBtn = document.getElementById('restart-btn');
+        const resetScoreBtn = document.getElementById('reset-score-btn');
+        
+        const jumpInput = document.getElementById('jump-input');
+        const jumpBtn = document.getElementById('jump-btn');
+        const quizSubtitle = document.getElementById('quiz-subtitle');
+
+        // --- STATE VARIABLES ---
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let answeredState = new Array(quizData.length).fill(null); // To store user answers
+
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', startQuiz);
+
+        function startQuiz() {
+            // Set initial state
+            currentQuestionIndex = 0;
+            score = 0;
+            answeredState.fill(null);
+
+            // Update subtitle with correct number of questions
+            quizSubtitle.textContent = `Complete ${quizData.length} Questions - Exam Preparation Tool`;
+
+            // Update static elements
+            totalQuestionsEl.textContent = quizData.length;
+            jumpInput.max = quizData.length;
+            jumpInput.min = 1;
+
+            // Show quiz, hide results
+            quizHeader.style.display = 'block';
+            questionArea.style.display = 'block';
+            resultScreen.style.display = 'none';
+
+            // Load the first question
+            loadQuestion(currentQuestionIndex);
+            updateScoreDisplay();
+        }
+
+        // --- QUESTION LOADING ---
+        function loadQuestion(index) {
+            // Add fade-in animation
+            questionArea.classList.remove('fade-in');
+            void questionArea.offsetWidth; // Trigger reflow
+            questionArea.classList.add('fade-in');
+
+            const currentQuestion = quizData[index];
+            questionTextEl.textContent = currentQuestion.question;
+            
+            // Clear previous options and feedback
+            optionsContainer.innerHTML = '';
+            feedbackMessageEl.textContent = '';
+            feedbackMessageEl.className = 'mt-4 text-center font-medium min-h-[1.5rem]';
+
+            // Create and append option buttons
+            currentQuestion.options.forEach(option => {
+                const button = document.createElement('button');
+                button.textContent = option;
+                button.className = 'w-full p-4 border-2 border-gray-300 rounded-lg text-left hover:bg-gray-100 hover:border-indigo-400 transition-colors duration-200';
+                button.onclick = () => selectAnswer(button, option);
+                optionsContainer.appendChild(button);
+            });
+
+            // Update UI elements
+            updateNavigation();
+            updateProgress();
+            
+            // If question was already answered, restore its state
+            if (answeredState[index] !== null) {
+                restoreAnswerState();
+            } else {
+                nextBtnContainer.style.display = 'hidden';
+            }
+        }
+        
+        // --- ANSWER HANDLING ---
+        function selectAnswer(button, selectedOption) {
+            // Disable all option buttons to prevent re-answering
+            Array.from(optionsContainer.children).forEach(btn => {
+                btn.disabled = true;
+                btn.classList.remove('hover:bg-gray-100', 'hover:border-indigo-400');
+            });
+
+            const currentQuestion = quizData[currentQuestionIndex];
+            const isCorrect = selectedOption === currentQuestion.answer;
+
+            // Store the answered state
+            answeredState[currentQuestionIndex] = {
+                selected: selectedOption,
+                correct: isCorrect
+            };
+
+            if (isCorrect) {
+                score++;
+                button.classList.add('correct-answer');
+                feedbackMessageEl.textContent = 'Correct!';
+                feedbackMessageEl.classList.add('text-green-600');
+            } else {
+                button.classList.add('incorrect-answer');
+                const correctButton = Array.from(optionsContainer.children).find(btn => btn.textContent === currentQuestion.answer);
+                if (correctButton) {
+                    correctButton.classList.add('correct-answer');
+                }
+                const correctOptionLetter = String.fromCharCode(65 + currentQuestion.options.indexOf(currentQuestion.answer));
+                feedbackMessageEl.textContent = `Wrong! The correct answer is ${correctOptionLetter}: ${currentQuestion.answer}`;
+                feedbackMessageEl.classList.add('text-red-600');
+            }
+
+            updateScoreDisplay();
+            nextBtnContainer.style.display = 'block';
+        }
+        
+        function restoreAnswerState() {
+            const state = answeredState[currentQuestionIndex];
+            if (!state) return;
+
+            const currentQuestion = quizData[currentQuestionIndex];
+            const buttons = Array.from(optionsContainer.children);
+            
+            buttons.forEach(btn => {
+                btn.disabled = true;
+                if (btn.textContent === currentQuestion.answer) {
+                    btn.classList.add('correct-answer');
+                }
+                if (btn.textContent === state.selected && !state.correct) {
+                     btn.classList.add('incorrect-answer');
+                }
+            });
+            
+            if (state.correct) {
+                feedbackMessageEl.textContent = 'Correct!';
+                feedbackMessageEl.classList.add('text-green-600');
+            } else {
+                const correctOptionLetter = String.fromCharCode(65 + currentQuestion.options.indexOf(currentQuestion.answer));
+                feedbackMessageEl.textContent = `Wrong! The correct answer is ${correctOptionLetter}: ${currentQuestion.answer}`;
+                feedbackMessageEl.classList.add('text-red-600');
+            }
+            
+            nextBtnContainer.style.display = 'block';
+        }
+
+        // --- UI UPDATES ---
+        function updateNavigation() {
+            questionNumberEl.textContent = currentQuestionIndex + 1;
+            prevBtn.disabled = currentQuestionIndex === 0;
+            nextBtnContainer.style.display = 'none'; // Hide next button by default
+        }
+
+        function updateProgress() {
+            const progressPercentage = ((currentQuestionIndex + 1) / quizData.length) * 100;
+            progressBar.style.width = `${progressPercentage}%`;
+        }
+        
+        function updateScoreDisplay() {
+            scoreEl.textContent = score;
+        }
+        
+        function showResults() {
+            quizHeader.style.display = 'none';
+            questionArea.style.display = 'none';
+            resultScreen.style.display = 'block';
+            resultScreen.classList.add('fade-in');
+            
+            const percentage = ((score / quizData.length) * 100).toFixed(2);
+            document.getElementById('final-score').innerHTML = `You scored ${score} out of ${quizData.length} (${percentage}%)`;
+        }
+
+        // --- EVENT LISTENERS ---
+        nextBtn.addEventListener('click', () => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                loadQuestion(currentQuestionIndex);
+            } else {
+                showResults();
+            }
+        });
+
+        prevBtn.addEventListener('click', () => {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                loadQuestion(currentQuestionIndex);
+            }
+        });
+
+        restartBtn.addEventListener('click', startQuiz);
+        
+        resetScoreBtn.addEventListener('click', () => {
+            score = 0;
+            updateScoreDisplay();
+            // You might want to add a confirmation modal here in a real app
+        });
+        
+        jumpBtn.addEventListener('click', () => {
+            const questionNum = parseInt(jumpInput.value);
+            if (questionNum >= 1 && questionNum <= quizData.length) {
+                currentQuestionIndex = questionNum - 1;
+                loadQuestion(currentQuestionIndex);
+                jumpInput.value = ''; // Clear input after jump
+            } else {
+                // Optionally show an error message for invalid input
+                jumpInput.classList.add('border-red-500');
+                setTimeout(() => jumpInput.classList.remove('border-red-500'), 2000);
+            }
+        });
+        
+        jumpInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                jumpBtn.click();
+            }
+        });
+
+    </script>
+</body>
+</html>
